@@ -55,6 +55,24 @@ body {
     font-weight: 300;
 }
 
+/* 天气样式 */
+.weather {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+    font-size: clamp(1.2rem, 5vw, 2.5rem);
+}
+
+.weather-icon {
+    font-size: 1.2em;
+}
+
+.weather-temp {
+    font-weight: 300;
+}
+
 /* 主题切换按钮 */
 .theme-toggle {
     position: fixed;

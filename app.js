@@ -2,9 +2,39 @@
 const timeEl = document.getElementById('time');
 const dateEl = document.getElementById('date');
 const themeToggle = document.getElementById('themeToggle');
+const weatherIconEl = document.getElementById('weatherIcon');
+const weatherTempEl = document.getElementById('weatherTemp');
 
 // 星期几
 const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+// 天气代码对应的图标
+const weatherIcons = {
+    0: '☀️',  // 晴天
+    1: '🌤️',  // 主要晴
+    2: '⛅',  // 多云
+    3: '☁️',  // 阴天
+    45: '🌫️', // 雾
+    48: '🌫️', // 冻雾
+    51: '🌦️', // 小毛毛雨
+    53: '🌦️', // 中毛毛雨
+    55: '🌧️', // 大毛毛雨
+    61: '🌧️', // 小雨
+    63: '🌧️', // 中雨
+    65: '🌧️', // 大雨
+    71: '🌨️', // 小雪
+    73: '🌨️', // 中雪
+    75: '❄️',  // 大雪
+    77: '❄️',  // 雪粒
+    80: '🌦️', // 小阵雨
+    81: '🌧️', // 中阵雨
+    82: '⛈️',  // 大阵雨
+    85: '🌨️', // 小阵雪
+    86: '🌨️', // 大阵雪
+    95: '⛈️',  // 雷暴
+    96: '⛈️',  // 雷暴+小冰雹
+    99: '⛈️',  // 雷暴+大冰雹
+};
 
 // 更新时间
 function updateTime() {
@@ -124,6 +154,11 @@ function init() {
     updateTime();
     setInterval(updateTime, 1000);
 
+    // 获取天气
+    fetchWeather();
+    // 每30分钟更新天气
+    setInterval(fetchWeather, 30 * 60 * 1000);
+
     // 尝试自动启用常亮
     enableWakeLock();
 
@@ -131,6 +166,50 @@ function init() {
     themeToggle.addEventListener('click', (e) => {
         e.stopPropagation();
         toggleTheme();
+    });
+}
+
+// 获取天气
+async function fetchWeather() {
+    try {
+        // 获取位置
+        const position = await getLocation();
+        const { latitude, longitude } = position.coords;
+
+        // 调用Open-Meteo API
+        const response = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&timezone=auto`
+        );
+        const data = await response.json();
+
+        if (data.current_weather) {
+            const { temperature, weathercode } = data.current_weather;
+            const icon = weatherIcons[weathercode] || '🌡️';
+            const temp = Math.round(temperature);
+
+            weatherIconEl.textContent = icon;
+            weatherTempEl.textContent = `${temp}°`;
+        }
+    } catch (e) {
+        console.log('获取天气失败:', e.message);
+        weatherIconEl.textContent = '🌡️';
+        weatherTempEl.textContent = '--°';
+    }
+}
+
+// 获取位置
+function getLocation() {
+    return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+            reject(new Error('浏览器不支持定位'));
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: false,
+            timeout: 10000,
+            maximumAge: 600000 // 缓存10分钟
+        });
     });
 }
 
