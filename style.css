@@ -1,0 +1,113 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-color: #000000;
+    --text-color: #ffffff;
+    --secondary-color: #888888;
+}
+
+[data-theme="light"] {
+    --bg-color: #ffffff;
+    --text-color: #000000;
+    --secondary-color: #666666;
+}
+
+html, body {
+    height: 100%;
+    overflow: hidden;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.clock-container {
+    text-align: center;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.time {
+    font-size: clamp(4rem, 20vw, 12rem);
+    font-weight: 200;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.date {
+    font-size: clamp(1rem, 4vw, 2rem);
+    color: var(--secondary-color);
+    margin-top: 1rem;
+    font-weight: 300;
+}
+
+/* 主题切换按钮 */
+.theme-toggle {
+    position: fixed;
+    bottom: calc(env(safe-area-inset-bottom, 20px) + 20px);
+    right: calc(env(safe-area-inset-right, 20px) + 20px);
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: none;
+    background: var(--text-color);
+    color: var(--bg-color);
+    font-size: 1.5rem;
+    cursor: pointer;
+    opacity: 0.3;
+    transition: opacity 0.3s ease, transform 0.2s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.theme-toggle:hover {
+    opacity: 0.6;
+    transform: scale(1.1);
+}
+
+.theme-toggle:active {
+    transform: scale(0.95);
+}
+
+.icon-sun, .icon-moon {
+    display: none;
+}
+
+:root:not([data-theme="light"]) .icon-moon {
+    display: block;
+}
+
+[data-theme="light"] .icon-sun {
+    display: block;
+}
+
+/* 防止iOS双击缩放 */
+* {
+    touch-action: manipulation;
+}
+
+/* 横屏优化 */
+@media (orientation: landscape) {
+    .time {
+        font-size: clamp(4rem, 15vh, 10rem);
+    }
+
+    .date {
+        font-size: clamp(0.9rem, 3vh, 1.5rem);
+    }
+}
