@@ -4,6 +4,19 @@ const dateEl = document.getElementById('date');
 const themeToggle = document.getElementById('themeToggle');
 const weatherIconEl = document.getElementById('weatherIcon');
 const weatherTempEl = document.getElementById('weatherTemp');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsPanel = document.getElementById('settingsPanel');
+const speechToggle = document.getElementById('speechToggle');
+const speechLangSelect = document.getElementById('speechLang');
+
+// 语音报时设置
+let speechEnabled = localStorage.getItem('speechEnabled') === 'true';
+let speechLang = localStorage.getItem('speechLang') || 'zh';
+let lastHour = -1;
+
+// 初始化语音设置 UI
+speechToggle.checked = speechEnabled;
+speechLangSelect.value = speechLang;
 
 // 星期几
 const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
@@ -52,6 +65,13 @@ function updateTime() {
     const day = now.getDate();
     const weekday = weekdays[now.getDay()];
     dateEl.textContent = `${year}年${month}月${day}日 ${weekday}`;
+
+    // 整点报时
+    const currentHour = now.getHours();
+    if (minutes === '00' && seconds === '00' && currentHour !== lastHour) {
+        lastHour = currentHour;
+        speakTime();
+    }
 }
 
 // 主题切换
@@ -146,6 +166,49 @@ function startWakeVideo() {
 // 点击屏幕常亮
 document.body.addEventListener('click', () => {
     enableWakeLock();
+});
+
+// 语音报时
+function speakTime() {
+    if (!speechEnabled) return;
+
+    const now = new Date();
+    const hour = now.getHours();
+
+    const text = speechLang === 'zh'
+        ? `现在是${hour}点整`
+        : `It's ${hour} o'clock`;
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = speechLang === 'zh' ? 'zh-CN' : 'en-US';
+    utterance.rate = 0.9;
+
+    speechSynthesis.speak(utterance);
+}
+
+// 设置面板交互
+settingsBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    settingsPanel.classList.toggle('active');
+});
+
+// 点击其他地方关闭设置面板
+document.addEventListener('click', (e) => {
+    if (!settingsPanel.contains(e.target) && e.target !== settingsBtn) {
+        settingsPanel.classList.remove('active');
+    }
+});
+
+// 语音报时开关
+speechToggle.addEventListener('change', () => {
+    speechEnabled = speechToggle.checked;
+    localStorage.setItem('speechEnabled', speechEnabled);
+});
+
+// 语言选择
+speechLangSelect.addEventListener('change', () => {
+    speechLang = speechLangSelect.value;
+    localStorage.setItem('speechLang', speechLang);
 });
 
 // 初始化

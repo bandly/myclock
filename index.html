@@ -27,6 +27,25 @@
         <span class="icon-moon">🌙</span>
     </button>
 
+    <button class="settings-btn" id="settingsBtn" aria-label="设置">⚙️</button>
+
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-item">
+            <span>语音报时</span>
+            <label class="switch">
+                <input type="checkbox" id="speechToggle">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="settings-item">
+            <span>报时语言</span>
+            <select id="speechLang">
+                <option value="zh">中文</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 </body>
 </html>
