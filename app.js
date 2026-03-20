@@ -8,15 +8,24 @@ const settingsBtn = document.getElementById('settingsBtn');
 const settingsPanel = document.getElementById('settingsPanel');
 const speechToggle = document.getElementById('speechToggle');
 const speechLangSelect = document.getElementById('speechLang');
+const ttsEngineSelect = document.getElementById('ttsEngine');
+const apiKeyInput = document.getElementById('apiKey');
+const apiKeyItem = document.getElementById('apiKeyItem');
+const testSpeechBtn = document.getElementById('testSpeechBtn');
 
 // 语音报时设置
 let speechEnabled = localStorage.getItem('speechEnabled') === 'true';
 let speechLang = localStorage.getItem('speechLang') || 'zh';
+let ttsEngine = localStorage.getItem('ttsEngine') || 'browser';
+let apiKey = localStorage.getItem('ttsApiKey') || '';
 let lastHour = -1;
 
 // 初始化语音设置 UI
 speechToggle.checked = speechEnabled;
 speechLangSelect.value = speechLang;
+ttsEngineSelect.value = ttsEngine;
+apiKeyInput.value = apiKey;
+updateApiKeyVisibility();
 
 // 星期几
 const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
@@ -169,7 +178,7 @@ document.body.addEventListener('click', () => {
 });
 
 // 语音报时
-function speakTime() {
+async function speakTime() {
     if (!speechEnabled) return;
 
     const now = new Date();
@@ -179,11 +188,103 @@ function speakTime() {
         ? `现在是${hour}点整`
         : `It's ${hour} o'clock`;
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = speechLang === 'zh' ? 'zh-CN' : 'en-US';
-    utterance.rate = 0.9;
+    try {
+        switch (ttsEngine) {
+            case 'azure':
+                await speakAzure(text, speechLang, apiKey);
+                break;
+            case 'google':
+                await speakGoogle(text, speechLang, apiKey);
+                break;
+            default:
+                speakBrowser(text, speechLang);
+        }
+    } catch (e) {
+        console.error('语音播报失败:', e.message);
+        // 失败时回退到浏览器内置
+        speakBrowser(text, speechLang);
+    }
+}
 
+// 浏览器内置 TTS
+function speakBrowser(text, lang) {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+    utterance.rate = 0.9;
     speechSynthesis.speak(utterance);
+}
+
+// Azure TTS
+async function speakAzure(text, lang, key) {
+    if (!key) throw new Error('请输入 Azure API Key');
+
+    const region = 'eastasia';
+    const voice = lang === 'zh' ? 'zh-CN-XiaoxiaoNeural' : 'en-US-JennyNeural';
+    const langCode = lang === 'zh' ? 'zh-CN' : 'en-US';
+
+    const response = await fetch(
+        `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`,
+        {
+            method: 'POST',
+            headers: {
+                'Ocp-Apim-Subscription-Key': key,
+                'Content-Type': 'application/ssml+xml',
+                'X-Microsoft-OutputFormat': 'audio-16khz-32kbitrate-mono-mp3'
+            },
+            body: `<speak version="1.0" xml:lang="${langCode}">
+                <voice name="${voice}">${escapeXml(text)}</voice>
+            </speak>`
+        }
+    );
+
+    if (!response.ok) throw new Error('Azure TTS 调用失败');
+
+    const audioBlob = await response.blob();
+    const audio = new Audio(URL.createObjectURL(audioBlob));
+    await audio.play();
+}
+
+// Google Cloud TTS
+async function speakGoogle(text, lang, key) {
+    if (!key) throw new Error('请输入 Google API Key');
+
+    const langCode = lang === 'zh' ? 'zh-CN' : 'en-US';
+    const voice = lang === 'zh' ? 'zh-CN-Wavenet-A' : 'en-US-Wavenet-A';
+
+    const response = await fetch(
+        `https://texttospeech.googleapis.com/v1/text:synthesize?key=${key}`,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                input: { text },
+                voice: { languageCode: langCode, name: voice },
+                audioConfig: { audioEncoding: 'MP3' }
+            })
+        }
+    );
+
+    if (!response.ok) throw new Error('Google TTS 调用失败');
+
+    const { audioContent } = await response.json();
+    const audio = new Audio(`data:audio/mp3;base64,${audioContent}`);
+    await audio.play();
+}
+
+// XML 转义
+function escapeXml(text) {
+    return text.replace(/[<>&'"]/g, c => ({
+        '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;'
+    }[c]));
+}
+
+// API Key 输入框显示/隐藏
+function updateApiKeyVisibility() {
+    if (ttsEngine === 'browser') {
+        apiKeyItem.classList.add('hidden');
+    } else {
+        apiKeyItem.classList.remove('hidden');
+    }
 }
 
 // 设置面板交互
@@ -209,6 +310,35 @@ speechToggle.addEventListener('change', () => {
 speechLangSelect.addEventListener('change', () => {
     speechLang = speechLangSelect.value;
     localStorage.setItem('speechLang', speechLang);
+});
+
+// TTS 引擎选择
+ttsEngineSelect.addEventListener('change', () => {
+    ttsEngine = ttsEngineSelect.value;
+    localStorage.setItem('ttsEngine', ttsEngine);
+    updateApiKeyVisibility();
+});
+
+// API Key 输入
+apiKeyInput.addEventListener('input', () => {
+    apiKey = apiKeyInput.value;
+    localStorage.setItem('ttsApiKey', apiKey);
+});
+
+// 测试语音按钮
+testSpeechBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    testSpeechBtn.textContent = '播放中...';
+    testSpeechBtn.disabled = true;
+
+    try {
+        await speakTime();
+    } catch (err) {
+        alert(err.message);
+    }
+
+    testSpeechBtn.textContent = '测试语音';
+    testSpeechBtn.disabled = false;
 });
 
 // 初始化

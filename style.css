@@ -250,3 +250,45 @@ input:checked + .slider:before {
     font-size: 0.9rem;
     cursor: pointer;
 }
+
+/* API Key 输入框 */
+.api-key-item {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 8px;
+}
+
+.api-key-item input {
+    width: 100%;
+    background: var(--bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--text-color);
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 0.9rem;
+}
+
+.api-key-item.hidden {
+    display: none;
+}
+
+/* 测试按钮 */
+.test-btn {
+    width: 100%;
+    background: var(--text-color);
+    color: var(--bg-color);
+    border: none;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.test-btn:hover {
+    opacity: 0.8;
+}
+
+.test-btn:active {
+    opacity: 0.6;
+}
